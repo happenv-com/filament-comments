@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Happenv\FilamentComments\Filament\Components\Comments;
+use Happenv\FilamentComments\Filament\MentionProviders\UserMentionProvider;
 use Happenv\FilamentComments\Models\Comment;
 use Happenv\FilamentComments\Tests\Fixtures\Models\Post;
+use Happenv\FilamentComments\Tests\Fixtures\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 
@@ -82,6 +84,19 @@ it('never calls a non-relationship method while refusing to mount', function ():
 it('refuses to mount on a relationship that does not exist', function (): void {
     commentsList($this->post, Comments::make('nope'));
 })->throws(Exception::class, 'has no [nope] comments relationship');
+
+it('answers a mention search only where the user may comment', function (Closure $configure, bool $answers): void {
+    User::factory()->create(['name' => 'Ada Lovelace']);
+
+    $list = commentsList($this->post, $configure(Comments::make()->mentionProvider(UserMentionProvider::class)))
+        ->call('callSchemaComponentMethod', 'form.content', 'getMentionSearchResultsForJs', ['search' => 'Ada']);
+
+    expect(filled($list->effects['returns'][0]))->toBe($answers);
+})->with([
+    'commenting allowed' => [fn (Comments $comments): Comments => $comments, true],
+    'commenting disabled' => [fn (Comments $comments): Comments => $comments->canComment(false), false],
+    'read-only' => [fn (Comments $comments): Comments => $comments->readOnly(), false],
+]);
 
 it('does not let the browser call the methods that return records', function (string $method): void {
     seedComments($this->post, 1);

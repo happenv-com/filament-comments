@@ -244,6 +244,12 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
 
     public function form(Schema $schema): Schema
     {
+        // Hiding the form in the view is not enough: the browser can call the exposed methods of a form's fields
+        // (a mention search, an upload) by the field's key. Where nobody may comment there are no fields to call.
+        if (! $this->settings->canComment) {
+            return $schema->statePath('data');
+        }
+
         return $this->settings->formSchema::configure($schema, $this->settings)
             ->statePath('data');
     }
