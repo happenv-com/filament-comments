@@ -9,10 +9,12 @@ use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Happenv\FilamentComments\Attributes\ServerOnly;
 use Happenv\FilamentComments\Contracts\ProvidesSavedNotificationTitle;
 use Happenv\FilamentComments\Contracts\ProvidesTimelineEvents;
 use Happenv\FilamentComments\Enums\CommentFormat;
@@ -78,6 +80,14 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
      */
     public string | int | null $commentId = null;
 
+    /**
+     * Files of the images in the comments quoted so far. The form accepts them next to the user's own uploads.
+     *
+     * @var list<string>
+     */
+    #[Locked]
+    public array $quotedImages = [];
+
     public function mount(Model $record, CommentsSettings $settings): void
     {
         $this->record = $record;
@@ -106,6 +116,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
     /**
      * @return HasOneOrMany<Model, Model, mixed>
      */
+    #[ServerOnly]
     public function getRelationship(): HasOneOrMany
     {
         return $this->record->{$this->settings->relationship}();
@@ -114,6 +125,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
     /**
      * @return Paginator<int, Model>|CursorPaginator<int, Model>
      */
+    #[ServerOnly]
     public function getComments(): Paginator | CursorPaginator
     {
         $query = $this->getRelationship()
@@ -137,6 +149,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
      * @param  Paginator<int, Model>|CursorPaginator<int, Model>  $comments
      * @return Collection<int, Model|TimelineEvent>
      */
+    #[ServerOnly]
     public function getItems(Paginator | CursorPaginator $comments): Collection
     {
         /** @var Collection<int, Model|TimelineEvent> $items */
@@ -222,6 +235,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
         return $next instanceof Model ? $this->momentOf($next) : null;
     }
 
+    #[ServerOnly]
     public function commentItem(Model $comment): Schema
     {
         return $this->settings->itemSchema::configure(Schema::make($this), $this->settings)
@@ -304,7 +318,27 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
             CommentFormat::Markdown => ($current === '' ? '' : rtrim($current) . "\n\n") . $this->quoteMarkdown($quoted),
         };
 
+        if ($this->settings->format === CommentFormat::Html) {
+            $this->quotedImages = array_values(array_unique([...$this->quotedImages, ...$this->imagesIn($quoted)]));
+        }
+
         $this->form->fill([$field => $content]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function imagesIn(string $html): array
+    {
+        $images = [];
+
+        RichContentRenderer::make($html)->getEditor()->descendants(function (object $node) use (&$images): void {
+            if ($node->type === 'image' && filled($node->attrs->id ?? null)) {
+                $images[] = (string) $node->attrs->id;
+            }
+        });
+
+        return $images;
     }
 
     public function submitComment(): void

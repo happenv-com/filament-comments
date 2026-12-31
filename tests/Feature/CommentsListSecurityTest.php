@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Happenv\FilamentComments\Filament\Components\Comments;
 use Happenv\FilamentComments\Filament\MentionProviders\UserMentionProvider;
+use Happenv\FilamentComments\Models\Comment;
 use Happenv\FilamentComments\Tests\Fixtures\Models\Post;
 use Happenv\FilamentComments\Tests\Fixtures\Models\User;
 use Illuminate\Support\Facades\Artisan;
@@ -96,3 +97,18 @@ it('answers a mention search only where the user may comment', function (Closure
     'commenting disabled' => [fn (Comments $comments): Comments => $comments->canComment(false), false],
     'read-only' => [fn (Comments $comments): Comments => $comments->readOnly(), false],
 ]);
+
+it('does not let the browser call the methods that return records', function (string $method): void {
+    seedComments($this->post, 1);
+
+    commentsList($this->post)->call($method, new Comment)->assertForbidden();
+})->with(['getComments', 'getItems', 'getRelationship', 'commentItem']);
+
+it('still offers those methods to PHP', function (): void {
+    seedComments($this->post, 2);
+
+    $list = commentsList($this->post)->instance();
+
+    expect($list->getComments()->items())->toHaveCount(2)
+        ->and($list->getItems($list->getComments()))->toHaveCount(2);
+});
