@@ -183,11 +183,9 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
 
         // Newest first, like the comments; an event and a comment at the same moment put the event after the comment.
         return $items->concat($events)
-            ->sortBy([
-                // Whole moments, microseconds included: rounded to milliseconds, two distinct events would tie.
-                fn (Model | TimelineEvent $a, Model | TimelineEvent $b): int => $this->momentOf($b) <=> $this->momentOf($a),
-                fn (Model | TimelineEvent $a, Model | TimelineEvent $b): int => ($b instanceof TimelineEvent ? 1 : 0) <=> ($a instanceof TimelineEvent ? 1 : 0),
-            ])
+            // Whole moments, microseconds included: rounded to milliseconds, two distinct events would tie.
+            ->sort(fn (Model | TimelineEvent $a, Model | TimelineEvent $b): int => ($this->momentOf($b) <=> $this->momentOf($a))
+                ?: ($b instanceof TimelineEvent ? 1 : 0) <=> ($a instanceof TimelineEvent ? 1 : 0))
             ->values();
     }
 
