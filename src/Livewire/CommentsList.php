@@ -13,6 +13,7 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
+use Happenv\FilamentComments\Attributes\ServerOnly;
 use Happenv\FilamentComments\Contracts\ProvidesSavedNotificationTitle;
 use Happenv\FilamentComments\Contracts\ProvidesTimelineEvents;
 use Happenv\FilamentComments\Enums\CommentFormat;
@@ -106,6 +107,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
     /**
      * @return HasOneOrMany<Model, Model, mixed>
      */
+    #[ServerOnly]
     public function getRelationship(): HasOneOrMany
     {
         return $this->record->{$this->settings->relationship}();
@@ -114,6 +116,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
     /**
      * @return Paginator<int, Model>|CursorPaginator<int, Model>
      */
+    #[ServerOnly]
     public function getComments(): Paginator | CursorPaginator
     {
         $query = $this->getRelationship()
@@ -137,6 +140,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
      * @param  Paginator<int, Model>|CursorPaginator<int, Model>  $comments
      * @return Collection<int, Model|TimelineEvent>
      */
+    #[ServerOnly]
     public function getItems(Paginator | CursorPaginator $comments): Collection
     {
         /** @var Collection<int, Model|TimelineEvent> $items */
@@ -222,6 +226,7 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
         return $next instanceof Model ? $this->momentOf($next) : null;
     }
 
+    #[ServerOnly]
     public function commentItem(Model $comment): Schema
     {
         return $this->settings->itemSchema::configure(Schema::make($this), $this->settings)

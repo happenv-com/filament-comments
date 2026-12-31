@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Happenv\FilamentComments\Filament\Components\Comments;
+use Happenv\FilamentComments\Models\Comment;
 use Happenv\FilamentComments\Tests\Fixtures\Models\Post;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
@@ -81,3 +82,18 @@ it('never calls a non-relationship method while refusing to mount', function ():
 it('refuses to mount on a relationship that does not exist', function (): void {
     commentsList($this->post, Comments::make('nope'));
 })->throws(Exception::class, 'has no [nope] comments relationship');
+
+it('does not let the browser call the methods that return records', function (string $method): void {
+    seedComments($this->post, 1);
+
+    commentsList($this->post)->call($method, new Comment)->assertForbidden();
+})->with(['getComments', 'getItems', 'getRelationship', 'commentItem']);
+
+it('still offers those methods to PHP', function (): void {
+    seedComments($this->post, 2);
+
+    $list = commentsList($this->post)->instance();
+
+    expect($list->getComments()->items())->toHaveCount(2)
+        ->and($list->getItems($list->getComments()))->toHaveCount(2);
+});
