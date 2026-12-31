@@ -9,6 +9,7 @@ use Carbon\CarbonInterface;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
+use Filament\Forms\Components\RichEditor\RichContentRenderer;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
@@ -77,6 +78,14 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
      * Comment to open and highlight, taken from the query string.
      */
     public string | int | null $commentId = null;
+
+    /**
+     * Files of the images in the comments quoted so far. The form accepts them next to the user's own uploads.
+     *
+     * @var list<string>
+     */
+    #[Locked]
+    public array $quotedImages = [];
 
     public function mount(Model $record, CommentsSettings $settings): void
     {
@@ -300,7 +309,27 @@ class CommentsList extends LivewireComponent implements HasActions, HasForms
             CommentFormat::Markdown => ($current === '' ? '' : rtrim($current) . "\n\n") . $this->quoteMarkdown($quoted),
         };
 
+        if ($this->settings->format === CommentFormat::Html) {
+            $this->quotedImages = array_values(array_unique([...$this->quotedImages, ...$this->imagesIn($quoted)]));
+        }
+
         $this->form->fill([$field => $content]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function imagesIn(string $html): array
+    {
+        $images = [];
+
+        RichContentRenderer::make($html)->getEditor()->descendants(function (object $node) use (&$images): void {
+            if ($node->type === 'image' && filled($node->attrs->id ?? null)) {
+                $images[] = (string) $node->attrs->id;
+            }
+        });
+
+        return $images;
     }
 
     public function submitComment(): void

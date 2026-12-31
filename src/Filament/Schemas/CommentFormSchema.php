@@ -14,8 +14,10 @@ use Filament\Support\Facades\FilamentIcon;
 use Filament\Support\Icons\Heroicon;
 use Happenv\FilamentComments\Contracts\ConfiguresCommentForm;
 use Happenv\FilamentComments\Enums\CommentFormat;
+use Happenv\FilamentComments\Livewire\CommentsList;
 use Happenv\FilamentComments\Support\CommentsSettings;
 use Happenv\FilamentComments\View\CommentsIconAlias;
+use Livewire\Component as LivewireComponent;
 
 class CommentFormSchema implements ConfiguresCommentForm
 {
@@ -48,7 +50,7 @@ class CommentFormSchema implements ConfiguresCommentForm
      */
     public static function htmlFormatInput(string $contentField, array $mentions): RichEditor
     {
-        return RichEditor::make($contentField)
+        $input = RichEditor::make($contentField)
             ->hiddenLabel()
             ->placeholder(__('happenv-filament-comments::comments.add_comment_placeholder'))
             ->toolbarButtons([
@@ -63,6 +65,17 @@ class CommentFormSchema implements ConfiguresCommentForm
             ])
             ->required()
             ->mentions($mentions);
+
+        // The first releases of Filament 4.5 and 5.0 do not have this check.
+        // @phpstan-ignore function.alreadyNarrowedType
+        if (method_exists($input, 'preventFileAttachmentPathTampering')) {
+            $input->preventFileAttachmentPathTampering(
+                allowFilePathUsing: static fn (string $file, LivewireComponent $livewire): bool => $livewire instanceof CommentsList
+                    && in_array($file, $livewire->quotedImages, true),
+            );
+        }
+
+        return $input;
     }
 
     public static function markdownFormatInput(string $contentField): MarkdownEditor
