@@ -2,6 +2,25 @@
 
 All notable changes to `filament-comments` are documented in this file. Each section is written automatically from the GitHub release notes when a release is published — do not edit it by hand.
 
+## v2.5.1 - 2026-12-31
+
+<!-- Release notes generated using configuration in .github/release.yml at 2.x -->
+### What's Changed
+
+#### Dependencies
+
+* chore(deps): bump trufflesecurity/trufflehog from 3.99.8 to 3.99.9 in the github-actions group by @dependabot[bot] in https://github.com/happenv-com/filament-comments/pull/21
+
+#### Other
+
+* refactor: sort the timeline with one comparison by @webard in https://github.com/happenv-com/filament-comments/pull/29
+* fix: keep the list's record getters out of reach of the browser by @webard in https://github.com/happenv-com/filament-comments/pull/25
+* fix: look up only possible user keys for mention labels by @webard in https://github.com/happenv-com/filament-comments/pull/27
+* fix: accept only uploaded or quoted images in comments by @webard in https://github.com/happenv-com/filament-comments/pull/28
+* fix: build no comment form where commenting is off by @webard in https://github.com/happenv-com/filament-comments/pull/26
+
+**Full Changelog**: https://github.com/happenv-com/filament-comments/compare/v2.5.0...v2.5.1
+
 ## v2.5.0 - 2026-11-25
 
 <!-- Release notes generated using configuration in .github/release.yml at 2.x -->
