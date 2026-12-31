@@ -30,7 +30,7 @@ final class UserMentionProvider implements ProvidesMentions
                 ->pluck('name', 'id')
                 ->all())
             ->getLabelsUsing(fn (array $ids): array => $userModel::query()
-                ->whereIn('id', self::possibleKeys($userModel, $ids))
+                ->whereIn('id', $this->possibleKeys($userModel, $ids))
                 ->pluck('name', 'id')
                 ->all());
     }
@@ -43,7 +43,7 @@ final class UserMentionProvider implements ProvidesMentions
      * @param  array<int|string>  $ids
      * @return list<int|string>
      */
-    private static function possibleKeys(string $userModel, array $ids): array
+    private function possibleKeys(string $userModel, array $ids): array
     {
         $isUuid = in_array(HasUuids::class, class_uses_recursive($userModel), true);
         $isInteger = ! $isUuid && (new $userModel)->getKeyType() === 'int';
