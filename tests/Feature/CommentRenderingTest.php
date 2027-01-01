@@ -6,6 +6,7 @@ use Happenv\FilamentComments\Enums\CommentFormat;
 use Happenv\FilamentComments\Filament\Components\Comments;
 use Happenv\FilamentComments\Models\Comment;
 use Happenv\FilamentComments\Tests\Fixtures\Components\CustomCommentComponent;
+use Happenv\FilamentComments\Tests\Fixtures\Components\HtmlInMarkdownCommentComponent;
 use Happenv\FilamentComments\Tests\Fixtures\Models\Post;
 use Happenv\FilamentComments\Tests\Fixtures\Models\User;
 
@@ -34,17 +35,51 @@ it('renders markdown comments as markdown', function (): void {
         ->assertSeeHtml('<strong>bold</strong>');
 });
 
-it('strips scripts from comment content', function (CommentFormat $format): void {
+it('shows html tags written in a markdown comment as text', function (): void {
+    Comment::factory()->for($this->post, 'commentable')->withAuthor($this->author)
+        ->create(['content' => "Use the <mark>inline</mark> tag in **bold**\n\n<section>A block</section>"]);
+
+    commentsList($this->post, Comments::make()->commentFormat(CommentFormat::Markdown))
+        ->assertSeeHtml('<strong>bold</strong>')
+        ->assertSeeHtml('&lt;mark&gt;inline&lt;/mark&gt;')
+        ->assertSeeHtml('&lt;section&gt;A block&lt;/section&gt;');
+});
+
+it('renders html tags in a markdown comment when the component allows them', function (): void {
+    Comment::factory()->for($this->post, 'commentable')->withAuthor($this->author)
+        ->create(['content' => 'Use the <mark>inline</mark> tag in **bold**<script>alert(1)</script>']);
+
+    commentsList($this->post, Comments::make()
+        ->commentFormat(CommentFormat::Markdown)
+        ->commentItemComponent(HtmlInMarkdownCommentComponent::class))
+        ->assertSeeHtml('<strong>bold</strong>')
+        ->assertSeeHtml('<mark>inline</mark>')
+        ->assertDontSeeHtml('<script>alert(1)</script>');
+});
+
+it('strips scripts from comment content', function (Comments $comments): void {
     Comment::factory()->for($this->post, 'commentable')->withAuthor($this->author)
         ->create(['content' => '<p>Hi</p><script>alert(1)</script><img src=x onerror="alert(2)">']);
 
-    commentsList($this->post, Comments::make()->commentFormat($format))
+    commentsList($this->post, $comments)
         ->assertDontSeeHtml('<script>alert(1)</script>')
         ->assertDontSeeHtml('onerror');
 })->with([
-    'html' => CommentFormat::Html,
-    'markdown' => CommentFormat::Markdown,
+    'html' => fn (): Comments => Comments::make(),
+    'markdown with html allowed' => fn (): Comments => Comments::make()
+        ->commentFormat(CommentFormat::Markdown)
+        ->commentItemComponent(HtmlInMarkdownCommentComponent::class),
 ]);
+
+it('puts no tag from a markdown comment on the page', function (): void {
+    Comment::factory()->for($this->post, 'commentable')->withAuthor($this->author)
+        ->create(['content' => '<p>Hi</p><script>alert(1)</script><img src=x onerror="alert(2)">']);
+
+    commentsList($this->post, Comments::make()->commentFormat(CommentFormat::Markdown))
+        ->assertSeeHtml('&lt;p&gt;Hi&lt;/p&gt;')
+        ->assertDontSeeHtml('<script>alert(1)</script>')
+        ->assertDontSeeHtml('<img');
+});
 
 it('shows the author name', function (): void {
     Comment::factory()->for($this->post, 'commentable')->withAuthor($this->author)->create();

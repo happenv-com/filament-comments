@@ -288,7 +288,8 @@ Comments::make()->commentFormat(CommentFormat::Markdown);
 - `CommentFormat::Html` (default): the form uses Filament's rich editor (bold, italic, strike, link, bullet and
   ordered lists, code block and blockquote, plus mentions). Comments are rendered as HTML.
 - `CommentFormat::Markdown`: the form uses Filament's Markdown editor, and comments are rendered with the Markdown
-  parser.
+  parser. HTML tags written in a comment are shown as text; see [Comment item component](#comment-item-component) to
+  render them.
 
 #### Content attribute
 
@@ -560,6 +561,25 @@ share actions). Every part accepts another component, a closure returning one, o
 `headerComponent()`, `authorComponent()`, `createdAtComponent()`, `contentComponent()` and `footerComponent()` —
 and `markdown()` switches the content to the Markdown parser. The parts are resolved lazily, so configuration applied
 after `make()` takes effect.
+
+In Markdown mode, HTML tags written in a comment are shown as text. To render them as HTML, sanitized by Filament,
+call `allowHtmlInMarkdown()` on the component, for example in the `setUp()` method of your own one:
+
+```php
+use Happenv\FilamentComments\Filament\Components\Comment;
+
+class CommentWithHtml extends Comment
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->allowHtmlInMarkdown();
+    }
+}
+
+Comments::make()->commentItemComponent(CommentWithHtml::class);
+```
 
 To change the defaults for every comment, extend the component and override any of the `getDefault*Component()`
 methods (header, author, created at, content, footer) or the `getQuoteAction()` / `getShareAction()` methods:

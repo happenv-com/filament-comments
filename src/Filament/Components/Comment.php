@@ -40,6 +40,8 @@ class Comment extends Component
 
     protected bool | Closure $markdown = false;
 
+    protected bool | Closure $isHtmlInMarkdownAllowed = false;
+
     /**
      * @param  string  $name  Name of the attribute that holds the comment content.
      */
@@ -266,7 +268,8 @@ class Comment extends Component
             // Read the raw attribute, so a model registering it as rich content does not bypass the markdown parser.
             return $component
                 ->state(fn (Model $record): mixed => $record->getAttribute($this->getName()))
-                ->markdown();
+                ->markdown()
+                ->commonMarkOptions(['html_input' => $this->isHtmlInMarkdownAllowed() ? 'allow' : 'escape']);
         }
 
         return $component
@@ -298,5 +301,20 @@ class Comment extends Component
     public function isMarkdown(): bool
     {
         return (bool) $this->evaluate($this->markdown);
+    }
+
+    /**
+     * Renders HTML tags written in a Markdown comment as HTML. Without it they are shown as text, the way they were typed.
+     */
+    public function allowHtmlInMarkdown(bool | Closure $condition = true): static
+    {
+        $this->isHtmlInMarkdownAllowed = $condition;
+
+        return $this;
+    }
+
+    public function isHtmlInMarkdownAllowed(): bool
+    {
+        return (bool) $this->evaluate($this->isHtmlInMarkdownAllowed);
     }
 }
