@@ -243,7 +243,7 @@ public static function configure(Schema $schema, CommentsSettings $settings): Sc
     ]);
 }
 ```
-- Item component parts: `headerComponent()`, `authorComponent()`, `createdAtComponent()`, `contentComponent()`, `footerComponent()` take a component, a closure returning one, or `false` to remove it; `markdown()` switches the content renderer. For new defaults, subclass `Comment` and override `getDefault{Header,Author,CreatedAt,Content,Footer}Component()`, `getQuoteAction()` or `getShareAction()`.
+- Item component parts: `headerComponent()`, `authorComponent()`, `createdAtComponent()`, `contentComponent()`, `footerComponent()` take a component, a closure returning one, or `false` to remove it; `markdown()` switches the content renderer. In Markdown mode HTML tags written in a comment are shown as text; `allowHtmlInMarkdown()` renders them as (sanitized) HTML. For new defaults, subclass `Comment` and override `getDefault{Header,Author,CreatedAt,Content,Footer}Component()`, `getQuoteAction()` or `getShareAction()`.
 - Icons: register `Happenv\FilamentComments\View\CommentsIconAlias::FORM_SUBMIT`, `COMMENT_QUOTE`, `COMMENT_SHARE` with `FilamentIcon::register([...])`.
 
 ## Deep links, query string and browser events
